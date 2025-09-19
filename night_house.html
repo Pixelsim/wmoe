@@ -1,0 +1,176 @@
+
+/*import * as THREE from 'three';
+import * as dat from 'lil-gui'
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RGBELoader } from 'three/examples/jsm/loaders/RGBELoader.js'
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera( 75, window.innerWidth / window.innerHeight, 0.1, 1000 );
+
+
+const renderer = new THREE.WebGLRenderer();
+const controls = new OrbitControls( camera, renderer.domElement );
+renderer.setSize( window.innerWidth, window.innerHeight );
+renderer.setAnimationLoop( animate );
+document.body.appendChild( renderer.domElement );
+const textureLoader = new THREE.TextureLoader()
+const sampleTexture =textureLoader.load('/static/textures/tex.jpg')
+
+
+const rgbeLoader = new RGBELoader()
+rgbeLoader.load('/static/em/dam_bridge_2k.hdr',
+  (environmentMap)=>
+  {
+    environmentMap.mapping=
+    THREE.EquirectangularReflectionMapping
+    scene.background=environmentMap
+    scene.environment=environmentMap
+  })
+
+
+sampleTexture.colorSpace=THREE.SRGBColorSpace
+sampleTexture.magFilter=THREE.NearestFilter
+
+
+const geometry = new THREE.ConeGeometry( 1, 2, 3 );
+const material = new THREE.MeshToonMaterial( { map: sampleTexture } );
+const cube = new THREE.Mesh( geometry, material );
+scene.add( cube );
+
+
+cube.position.x= 1;
+camera.position.z = 3;
+//const directionalLight = new THREE.DirectionalLight( 0xffffff, 1.0 );
+//scene.add( directionalLight );
+const light = new THREE.AmbientLight( 0xFFFFFF ); // soft white light
+scene.add( light );
+const gui=new dat.GUI()
+//gui.add(material1,'metalness').min(0).max(1).step(0.0001)
+
+
+const geometry1 = new THREE.TorusGeometry( 0.5, 0.27, 16, 100);
+const material1 = new THREE.MeshStandardMaterial( { color: "pink" } );
+const torus = new THREE.Mesh( geometry1, material1 );
+scene.add( torus );
+gui.add(material1,'metalness').min(0).max(1).step(0.0001)
+gui.add(material1,'roughness').min(0).max(1).step(0.0001)
+//controls.update();
+function animate() {
+    cube.rotation.x += 0.01;
+  cube.rotation.y += 0.01;
+  //torus
+  //controls.update();
+  renderer.render( scene, camera );
+ 
+}*/
+// Import Three.js and OrbitControls
+// Import Three.js and OrbitControls
+// Import Three.js and OrbitControls
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+
+// Scene setup
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0a0a0a); // Night sky dark color
+
+
+// Camera setup
+const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+camera.position.set(4, 3, 6);
+
+
+// Renderer setup
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(window.innerWidth, window.innerHeight);
+document.body.appendChild(renderer.domElement);
+
+
+// Controls
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+
+
+// Lighting
+const ambientLight = new THREE.AmbientLight(0xffffff, 0.8); // brighter ambient light
+scene.add(ambientLight);
+
+
+const pointLight = new THREE.PointLight(0xffcc88, 2, 20); // warm light
+pointLight.position.set(2, 5, 2);
+scene.add(pointLight);
+
+
+// Load Grass Texture
+const textureLoader = new THREE.TextureLoader();
+const grassTexture = textureLoader.load('static/textures/grass.jpg');
+grassTexture.wrapS = grassTexture.wrapT = THREE.RepeatWrapping;
+grassTexture.repeat.set(8, 8);
+
+
+// Grass Plane
+const grassGeometry = new THREE.PlaneGeometry(20, 20);
+const grassMaterial = new THREE.MeshStandardMaterial({ map: grassTexture });
+const grass = new THREE.Mesh(grassGeometry, grassMaterial);
+grass.rotation.x = -Math.PI / 2;
+scene.add(grass);
+
+
+// Simple House
+const houseMaterial = new THREE.MeshStandardMaterial({ color: 0x996633 });
+const walls = new THREE.Mesh(new THREE.BoxGeometry(2, 2, 2), houseMaterial);
+walls.position.y = 1;
+scene.add(walls);
+
+
+const roofMaterial = new THREE.MeshStandardMaterial({ color: 0x552200 });
+const roof = new THREE.Mesh(new THREE.ConeGeometry(1.5, 1, 4), roofMaterial);
+roof.rotation.y = Math.PI / 4;
+roof.position.y = 2.5;
+scene.add(roof);
+
+
+// Bushes
+const bushMaterial = new THREE.MeshStandardMaterial({ color: 0x228B22 });
+const bushes = [];
+for (let i = -1.5; i <= 1.5; i += 3) {
+    for (let j = -1.5; j <= 1.5; j += 3) {
+        const bush = new THREE.Mesh(new THREE.SphereGeometry(0.5, 16, 16), bushMaterial);
+        bush.position.set(i, 0.5, j + 2.5);
+        bushes.push(bush);
+        scene.add(bush);
+    }
+}
+
+
+// Animation loop
+function animate() {
+    requestAnimationFrame(animate);
+
+
+    // Light flicker effect
+    pointLight.intensity = 1.5 + Math.sin(Date.now() * 0.005) * 0.5;
+
+
+    // Bush swaying
+    bushes.forEach((bush, index) => {
+        bush.position.y = 0.5 + Math.sin(Date.now() * 0.002 + index) * 0.05;
+    });
+
+
+    controls.update();
+    renderer.render(scene, camera);
+}
+animate();
+
+
+// Resize handler
+window.addEventListener('resize', () => {
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+

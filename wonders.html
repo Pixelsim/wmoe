@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>UFO + Alien Scene</title>
+  <style>
+    body { margin: 0; overflow: hidden; background: black; }
+    canvas { display: block; }
+  </style>
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+      "three/examples/jsm/controls/OrbitControls.js": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js",
+      "three/examples/jsm/loaders/GLTFLoader.js": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js"
+    }
+  }
+  </script>
+</head>
+<body>
+<script type="module">
+  import * as THREE from "three";
+  import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
+  import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+
+  // Scene setup
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 2000);
+  camera.position.set(0, 10, 40);
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.setPixelRatio(window.devicePixelRatio);
+  document.body.appendChild(renderer.domElement);
+
+  // Lights
+  const hemiLight = new THREE.HemisphereLight(0x8888ff, 0x080820, 2);
+  scene.add(hemiLight);
+
+  const dirLight = new THREE.DirectionalLight(0xffffff, 2);
+  dirLight.position.set(10, 50, 20);
+  scene.add(dirLight);
+
+  // Animation mixers
+  let mixerUFO, mixerAlien;
+  let alien;
+
+  const loader = new GLTFLoader();
+
+  // --- Load UFO (smaller, higher up) ---
+  loader.load("/static/models/ufo2.glb", function(gltf) {
+    const ufo = gltf.scene;
+    ufo.scale.set(2, 2, 2); // smaller UFO
+    ufo.position.set(0, 30, 0); // higher above
+    scene.add(ufo);
+
+    if (gltf.animations && gltf.animations.length > 0) {
+      mixerUFO = new THREE.AnimationMixer(ufo);
+      gltf.animations.forEach((clip) => {
+        mixerUFO.clipAction(clip).play();
+      });
+    }
+  });
+
+  // --- Load Alien (bigger, walking below) ---
+  loader.load("/static/models/alien.glb", function(gltf) {
+    alien = gltf.scene;
+    alien.scale.set(6, 6, 6); // bigger alien
+    alien.position.set(-20, 0, 0); // start left side
+    scene.add(alien);
+
+    if (gltf.animations && gltf.animations.length > 0) {
+      mixerAlien = new THREE.AnimationMixer(alien);
+      gltf.animations.forEach((clip) => {
+        mixerAlien.clipAction(clip).play(); // play walking animation
+      });
+    }
+  });
+
+  // Controls
+  const controls = new OrbitControls(camera, renderer.domElement);
+
+  // Clock
+  const clock = new THREE.Clock();
+
+  // Render loop
+  function animate() {
+    requestAnimationFrame(animate);
+    const delta = clock.getDelta();
+
+    if (mixerUFO) mixerUFO.update(delta);
+    if (mixerAlien) {
+      mixerAlien.update(delta);
+
+      // Move alien forward along X-axis while walking
+      if (alien) {
+        alien.position.x += delta * 3; // speed = 3 units/sec
+        if (alien.position.x > 20) {
+          alien.position.x = -20; // reset back to left
+        }
+      }
+    }
+
+    controls.update();
+    renderer.render(scene, camera);
+  }
+  animate();
+
+  // Resize
+  window.addEventListener("resize", () => {
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+  });
+</script>
+</body>
+</html>
